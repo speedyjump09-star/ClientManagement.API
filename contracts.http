@@ -1,0 +1,49 @@
+@host = http://localhost:5082
+
+POST {{host}}/api/clients/1/contract
+Content-Type: multipart/form-data; boundary=X
+
+--X
+Content-Disposition: form-data; name="file"; filename="contract.pdf"
+Content-Type: application/pdf
+
+< ./contract.pdf
+--X--
+
+###
+
+GET {{host}}/api/clients/1/contract
+
+###
+
+POST {{host}}/api/clients/1/contract
+Content-Type: multipart/form-data; boundary=X
+
+--X
+Content-Disposition: form-data; name="file"; filename="fake.pdf"
+Content-Type: application/pdf
+
+< ./fake.pdf
+--X--
+
+###
+
+POST {{host}}/api/clients/999999/contract
+Content-Type: multipart/form-data; boundary=X
+
+--X
+Content-Disposition: form-data; name="file"; filename="contract.pdf"
+Content-Type: application/pdf
+
+< ./contract.pdf
+--X--
+
+###
+
+DELETE {{host}}/api/clients/1/contract
+
+###
+
+GET {{host}}/api/clients/1/contract
+
+###
