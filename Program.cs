@@ -2,6 +2,7 @@ using ClientManagement.API.Data;
 using ClientManagement.API.ErrorHandling;
 using ClientManagement.API.Services;
 using FluentValidation;
+using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -16,6 +17,13 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddOpenApi();
+builder.Services.AddHttpLogging(options =>
+{
+    options.LoggingFields = HttpLoggingFields.RequestMethod
+        | HttpLoggingFields.RequestPath
+        | HttpLoggingFields.ResponseStatusCode
+        | HttpLoggingFields.Duration;
+});
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
 builder.Services.AddExceptionHandler<NotFoundExceptionHandler>();
@@ -27,6 +35,7 @@ app.Map("/health", branch =>
     branch.Run(async context =>
         await context.Response.WriteAsJsonAsync(new { status = "ok" })));
 
+app.UseHttpLogging();
 app.UseExceptionHandler();
 
 app.Use(async (context, next) =>
