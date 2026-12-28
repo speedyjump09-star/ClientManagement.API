@@ -23,6 +23,10 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 var app = builder.Build();
 
+app.Map("/health", branch =>
+    branch.Run(async context =>
+        await context.Response.WriteAsJsonAsync(new { status = "ok" })));
+
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
