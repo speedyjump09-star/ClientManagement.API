@@ -1,5 +1,6 @@
 using ClientManagement.API.Data;
 using ClientManagement.API.ErrorHandling;
+using ClientManagement.API.Middleware;
 using ClientManagement.API.Services;
 using FluentValidation;
 using Microsoft.AspNetCore.HttpLogging;
@@ -41,6 +42,8 @@ app.Map("/health", branch =>
         await context.Response.WriteAsJsonAsync(new { status = "ok" })));
 
 app.UseHttpLogging();
+// Стоїть вище UseExceptionHandler, щоб міряти час і писати реальний статус навіть для 404 і 500.
+app.UseRequestTiming();
 app.UseExceptionHandler();
 
 app.Use(async (context, next) =>
