@@ -43,6 +43,7 @@ builder.Services.AddProblemDetails(options =>
             ctx.ProblemDetails.Extensions["correlationId"] = id;
     };
 });
+builder.Services.AddTransient<ApiKeyMiddleware>();
 builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
 builder.Services.AddExceptionHandler<NotFoundExceptionHandler>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -102,6 +103,9 @@ app.UseRequestTimeouts();
 app.UseResponseCompression();
 
 app.UseAuthorization();
+
+// Стоїть вище MapControllers, щоб відсікати POST, PUT і DELETE без валідного ключа до виклику контролера.
+app.UseMiddleware<ApiKeyMiddleware>();
 
 app.MapControllers();
 
