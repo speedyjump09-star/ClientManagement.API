@@ -30,7 +30,7 @@ public class CorrelationIdMiddleware
             return Task.CompletedTask;
         });
 
-        using (_logger.BeginScope(new Dictionary<string, object> { [ItemKey] = correlationId }))
+        using (_logger.BeginScope("CorrelationId:{CorrelationId}", correlationId))
         {
             await _next(context);
         }
