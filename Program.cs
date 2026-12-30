@@ -9,6 +9,11 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Logging.AddSimpleConsole(options =>
+{
+    options.IncludeScopes = true;
+});
+
 builder.Services.AddControllers();
 builder.Services.AddAutoMapper(cfg => { }, typeof(Program));
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
@@ -36,6 +41,9 @@ builder.Services.AddExceptionHandler<NotFoundExceptionHandler>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 var app = builder.Build();
+
+// Стоїть першим, щоб кожен запит, відповідь і рядок логу мали спільний X-Correlation-Id.
+app.UseCorrelationId();
 
 app.Map("/health", branch =>
     branch.Run(async context =>
