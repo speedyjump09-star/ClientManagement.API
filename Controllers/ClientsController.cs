@@ -35,10 +35,6 @@ public class ClientsController : ControllerBase
         return Ok("done");
     }
 
-    [HttpGet("boom")]
-    public IActionResult Boom()
-        => throw new InvalidOperationException("boom: test error");
-
     [HttpPost]
     public async Task<IActionResult> Create(
         ClientCreateDto dto,
