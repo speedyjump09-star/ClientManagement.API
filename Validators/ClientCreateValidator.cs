@@ -1,13 +1,12 @@
-using ClientManagement.API.Data;
 using ClientManagement.API.DTOs;
+using ClientManagement.API.Repositories;
 using FluentValidation;
-using Microsoft.EntityFrameworkCore;
 
 namespace ClientManagement.API.Validators;
 
 public class ClientCreateValidator : AbstractValidator<ClientCreateDto>
 {
-    public ClientCreateValidator(AppDbContext db)
+    public ClientCreateValidator(IClientRepository repo)
     {
         RuleFor(x => x.FullName)
             .NotEmpty()
@@ -19,8 +18,7 @@ public class ClientCreateValidator : AbstractValidator<ClientCreateDto>
             .EmailAddress();
 
         RuleFor(x => x.Email)
-            .MustAsync(async (email, ct) =>
-                !await db.Clients.AnyAsync(c => c.Email == email, ct))
+            .MustAsync(async (email, ct) => !await repo.EmailExistsAsync(email!, ct))
             .WithMessage("Client with this email already exists")
             .When(x => !string.IsNullOrWhiteSpace(x.Email));
 

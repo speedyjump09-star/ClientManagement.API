@@ -73,6 +73,9 @@ public class ClientRepository : IClientRepository
     public Task<Client?> GetByIdAsync(int id)
         => _db.Clients.FirstOrDefaultAsync(c => c.Id == id);
 
+    public Task<bool> EmailExistsAsync(string email, CancellationToken ct = default)
+        => _db.Clients.AnyAsync(c => c.Email == email, ct);
+
     public async Task AddAsync(Client client)
         => await _db.Clients.AddAsync(client);
 
