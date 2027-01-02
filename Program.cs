@@ -1,6 +1,7 @@
 using ClientManagement.API.Data;
 using ClientManagement.API.ErrorHandling;
 using ClientManagement.API.Middleware;
+using ClientManagement.API.Repositories;
 using ClientManagement.API.Services;
 using FluentValidation;
 using Microsoft.AspNetCore.HttpLogging;
@@ -17,6 +18,7 @@ builder.Logging.AddSimpleConsole(options =>
 builder.Services.AddControllers();
 builder.Services.AddAutoMapper(cfg => { }, typeof(Program));
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+builder.Services.AddScoped<IClientRepository, ClientRepository>();
 builder.Services.AddScoped<IClientService, ClientService>();
 builder.Services.AddScoped<IFileStorageService, FileStorageService>();
 builder.Services.AddDbContext<AppDbContext>(options =>

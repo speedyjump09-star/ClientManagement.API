@@ -1,83 +1,30 @@
 using AutoMapper;
-using AutoMapper.QueryableExtensions;
-using ClientManagement.API.Data;
 using ClientManagement.API.DTOs;
 using ClientManagement.API.ErrorHandling;
 using ClientManagement.API.Models;
-using Microsoft.EntityFrameworkCore;
+using ClientManagement.API.Repositories;
 
 namespace ClientManagement.API.Services;
 
 public class ClientService : IClientService
 {
-    private readonly AppDbContext _db;
+    private readonly IClientRepository _repo;
     private readonly IMapper _mapper;
     private readonly IFileStorageService _files;
 
-    public ClientService(AppDbContext db, IMapper mapper, IFileStorageService files)
+    public ClientService(IClientRepository repo, IMapper mapper, IFileStorageService files)
     {
-        _db = db;
+        _repo = repo;
         _mapper = mapper;
         _files = files;
     }
 
-    public async Task<PagedResult<ClientReadDto>> GetPagedAsync(ClientQuery query)
-    {
-        var page = query.Page;
-        var pageSize = query.PageSize;
-
-        IQueryable<Client> clients = _db.Clients.AsNoTracking();
-
-        if (!string.IsNullOrWhiteSpace(query.Search))
-        {
-            var search = query.Search.Trim();
-            clients = clients.Where(c =>
-                c.FullName.Contains(search) ||
-                c.Email.Contains(search));
-        }
-
-        if (query.RegisteredFrom.HasValue)
-        {
-            clients = clients.Where(c => c.RegistrationDate >= query.RegisteredFrom.Value);
-        }
-
-        if (query.RegisteredTo.HasValue)
-        {
-            var toExclusive = query.RegisteredTo.Value.Date.AddDays(1);
-            clients = clients.Where(c => c.RegistrationDate < toExclusive);
-        }
-
-        var desc = string.Equals(query.SortDir, "desc", StringComparison.OrdinalIgnoreCase);
-
-        var sorted = query.SortBy?.ToLower() switch
-        {
-            "fullname" => desc ? clients.OrderByDescending(c => c.FullName) : clients.OrderBy(c => c.FullName),
-            "email" => desc ? clients.OrderByDescending(c => c.Email) : clients.OrderBy(c => c.Email),
-            "registrationdate" => desc ? clients.OrderByDescending(c => c.RegistrationDate) : clients.OrderBy(c => c.RegistrationDate),
-            _ => desc ? clients.OrderByDescending(c => c.Id) : clients.OrderBy(c => c.Id)
-        };
-
-        var totalCount = await clients.CountAsync();
-
-        var items = await sorted
-            .ThenBy(c => c.Id)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ProjectTo<ClientReadDto>(_mapper.ConfigurationProvider)
-            .ToListAsync();
-
-        return new PagedResult<ClientReadDto>
-        {
-            Items = items,
-            Page = page,
-            PageSize = pageSize,
-            TotalCount = totalCount
-        };
-    }
+    public Task<PagedResult<ClientReadDto>> GetPagedAsync(ClientQuery query)
+        => _repo.GetPagedAsync(query);
 
     public async Task<ClientReadDto> GetByIdAsync(int id)
     {
-        var client = await _db.Clients.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id)
+        var client = await _repo.GetByIdAsync(id)
             ?? throw new NotFoundException("Client not found");
 
         return _mapper.Map<ClientReadDto>(client);
@@ -88,8 +35,8 @@ public class ClientService : IClientService
         var client = _mapper.Map<Client>(dto);
         client.RegistrationDate = DateTime.UtcNow;
 
-        _db.Clients.Add(client);
-        await _db.SaveChangesAsync();
+        await _repo.AddAsync(client);
+        await _repo.SaveChangesAsync();
 
         return _mapper.Map<ClientReadDto>(client);
     }
@@ -111,7 +58,7 @@ public class ClientService : IClientService
                 return false;
         }
 
-        var client = await _db.Clients.FindAsync(id);
+        var client = await _repo.GetByIdAsync(id);
         if (client is null)
             return null;
 
@@ -120,7 +67,7 @@ public class ClientService : IClientService
 
         client.ContractFileName = newFileName;
         client.ContractOriginalName = Path.GetFileName(file.FileName);
-        await _db.SaveChangesAsync();
+        await _repo.SaveChangesAsync();
 
         if (!string.IsNullOrEmpty(oldFileName))
             _files.Delete(oldFileName);
@@ -130,7 +77,7 @@ public class ClientService : IClientService
 
     public async Task<(string Path, string OriginalName)?> GetContractAsync(int id)
     {
-        var client = await _db.Clients.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id);
+        var client = await _repo.GetByIdAsync(id);
         if (client is null || string.IsNullOrEmpty(client.ContractFileName))
             return null;
 
@@ -143,14 +90,14 @@ public class ClientService : IClientService
 
     public async Task<bool> DeleteContractAsync(int id)
     {
-        var client = await _db.Clients.FindAsync(id);
+        var client = await _repo.GetByIdAsync(id);
         if (client is null || string.IsNullOrEmpty(client.ContractFileName))
             return false;
 
         var oldFileName = client.ContractFileName;
         client.ContractFileName = null;
         client.ContractOriginalName = null;
-        await _db.SaveChangesAsync();
+        await _repo.SaveChangesAsync();
 
         _files.Delete(oldFileName);
         return true;
