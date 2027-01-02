@@ -18,9 +18,13 @@ builder.Logging.AddSimpleConsole(options =>
 builder.Services.AddControllers();
 builder.Services.AddAutoMapper(cfg => { }, typeof(Program));
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+// Scoped, бо всередині використовується AppDbContext, який живе один HTTP-запит.
 builder.Services.AddScoped<IClientRepository, ClientRepository>();
+// Scoped, бо залежить від Scoped IClientRepository; із Singleton при старті падає InvalidOperationException (cannot consume scoped service from singleton).
 builder.Services.AddScoped<IClientService, ClientService>();
+// Scoped, бо працює разом із ClientService у межах запиту і не тримає спільного змінного стану.
 builder.Services.AddScoped<IFileStorageService, FileStorageService>();
+// Singleton, бо це системний годинник без стану, його безпечно ділити між усіма запитами.
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
