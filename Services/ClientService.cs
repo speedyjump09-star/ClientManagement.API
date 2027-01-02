@@ -11,12 +11,18 @@ public class ClientService : IClientService
     private readonly IClientRepository _repo;
     private readonly IMapper _mapper;
     private readonly IFileStorageService _files;
+    private readonly TimeProvider _time;
 
-    public ClientService(IClientRepository repo, IMapper mapper, IFileStorageService files)
+    public ClientService(
+        IClientRepository repo,
+        IMapper mapper,
+        IFileStorageService files,
+        TimeProvider time)
     {
         _repo = repo;
         _mapper = mapper;
         _files = files;
+        _time = time;
     }
 
     public Task<PagedResult<ClientReadDto>> GetPagedAsync(ClientQuery query)
@@ -33,7 +39,7 @@ public class ClientService : IClientService
     public async Task<ClientReadDto> CreateAsync(ClientCreateDto dto)
     {
         var client = _mapper.Map<Client>(dto);
-        client.RegistrationDate = DateTime.UtcNow;
+        client.RegistrationDate = _time.GetUtcNow().UtcDateTime;
 
         await _repo.AddAsync(client);
         await _repo.SaveChangesAsync();

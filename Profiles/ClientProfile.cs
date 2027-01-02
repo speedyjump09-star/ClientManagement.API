@@ -9,6 +9,7 @@ public class ClientProfile : Profile
     public ClientProfile()
     {
         CreateMap<Client, ClientReadDto>();
-        CreateMap<ClientCreateDto, Client>();
+        CreateMap<ClientCreateDto, Client>()
+            .ForMember(d => d.RegistrationDate, o => o.Ignore());
     }
 }
